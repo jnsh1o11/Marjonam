@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marjonam</title>
+<meta name="claude:search" content="Romantic particle animation: a glowing envelope marked FOR YOU opens into a pink swirl, a cursive name forms from sparkling dots and blooms into a glowing rose on a dark starry sky. Works on phone and desktop. Like a Valentine or love-letter surprise page. Add a name after # in the link to change the name.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07030f;--fg:#f6dfe9;--accent:#ff86ae;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#07030f;--fg:#f6dfe9}}
+:root[data-theme="dark"]{--bg:#07030f;--fg:#f6dfe9}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;font-family:Georgia,"Times New Roman",serif;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.t{position:fixed;left:0;right:0;text-align:center;opacity:0;transition:opacity 1.8s ease;pointer-events:none;padding:0 24px}
+.t.on{opacity:1}
+#hint{bottom:calc(9% + env(safe-area-inset-bottom,0px));font:12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.28em;text-transform:uppercase;color:#f1d99b;animation:p 2.4s ease-in-out infinite}
+@keyframes p{50%{filter:brightness(.55)}}
+#c1{font-size:13px;letter-spacing:.42em;text-transform:uppercase;color:#ffb3cb}
+#c2{font-style:italic;font-size:clamp(15px,4vw,20px);color:#ffd3e1}
+#again{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;background:rgba(255,255,255,.07);color:var(--fg);border:1px solid rgba(255,255,255,.2);border-radius:99px;padding:7px 14px;font:12px ui-monospace,Menlo,monospace;opacity:0;pointer-events:none;transition:opacity 1.5s}
+#again.on{opacity:1;pointer-events:auto}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint" class="t">Ochish uchun bosing</div>
+<div id="c1" class="t">Bu gul siz uchun</div>
+<div id="c2" class="t">jnsh_1o11 dan ❤</div>
+<button id="again" type="button">Qayta koʻrish</button>
+<script>
+(()=>{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const raw=decodeURIComponent((location.hash||'').slice(1)).replace(/[^A-Za-z]/g,'');
+const NAME=raw?raw[0].toUpperCase()+raw.slice(1):'Marjona';
+let W,H,DPR,N,P=[],stars=[],scene=0,st=0,T=0,last=0,mx=-999,my=-999;
+let env,nameBig,rose,nameS;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const off=document.createElement('canvas'),oc=off.getContext('2d',{willReadFrequently:true});
+
+function sample(draw,step){
+  off.width=W;off.height=H;oc.clearRect(0,0,W,H);draw(oc);
+  const d=oc.getImageData(0,0,W,H).data,pts=[];
+  for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step){
+    const i=(y*W+x)*4;
+    if(d[i+3]>110)pts.push({x:x+rnd(-.8,.8),y:y+rnd(-.8,.8),r:d[i],g:d[i+1],b:d[i+2]});
+  }
+  return shuffle(pts);
+}
+function heart(c,x,y,s){c.beginPath();c.moveTo(x,y+s*.9);c.bezierCurveTo(x-s*2,y-s*.2,x-s*.9,y-s*1.6,x,y-s*.5);c.bezierCurveTo(x+s*.9,y-s*1.6,x+s*2,y-s*.2,x,y+s*.9);c.fill()}
+
+function envPts(){
+  const w=Math.min(W*.66,380),h=w*.64,cx=W/2,cy=H*.46;
+  return sample(c=>{
+    c.lineJoin='round';c.strokeStyle='#f1d99b';c.lineWidth=2.4;
+    c.strokeRect(cx-w/2,cy-h/2,w,h);
+    c.beginPath();
+    c.moveTo(cx-w/2,cy-h/2);c.lineTo(cx,cy+h*.04);c.lineTo(cx+w/2,cy-h/2);
+    c.moveTo(cx-w/2,cy+h/2);c.lineTo(cx-w*.25,cy-h*.2);
+    c.moveTo(cx+w/2,cy+h/2);c.lineTo(cx+w*.25,cy-h*.2);
+    c.stroke();
+    c.fillStyle='#ff8fb3';heart(c,cx,cy-h*.1,w*.05);
+    c.fillStyle='#fff1cf';c.font=`700 ${w*.1}px ui-monospace,Menlo,Consolas,monospace`;
+    c.textAlign='center';c.textBaseline='middle';c.fillText('FOR YOU',cx,cy+h*.26);
+  },2);
+}
+function namePts(cy,maxW,maxSize){
+  return sample(c=>{
+    let fs=maxSize;c.font=`${fs}px "Great Vibes",cursive`;
+    const m=c.measureText(NAME).width;if(m>maxW)fs*=maxW/m;
+    c.font=`${fs}px "Great Vibes",cursive`;c.fillStyle='#ff86ae';
+    c.textAlign='center';c.textBaseline='middle';c.fillText(NAME,W/2,cy);
+  },2);
+}
+function rosePts(){
+  const s=Math.min(W*.42,H*.22),cx=W/2,hy=H*.30,pts=[],n=2000;
+  for(let i=0;i<n;i++){
+    const a=i*2.39996,t=Math.sqrt(i/n),mod=.82+.18*Math.cos(5*a+t*6);
+    const k=Math.random()<.22?1+Math.random()*.4:1;
+    pts.push({x:cx+Math.cos(a)*s*.62*t*mod*k,y:hy+Math.sin(a)*s*.56*t*mod*k,
+      r:255,g:45+110*t*(.6+.4*Math.random()),b:111+90*t,d:.7+t*1.1+Math.random()*.3});
+  }
+  for(let j=0;j<480;j++){
+    const u=j/480;
+    pts.push({x:cx+Math.sin(u*3)*s*.06+rnd(-1.4,1.4),y:hy+s*.5+u*s*1.35,r:70,g:225,b:165,d:u*.9});
+  }
+  for(const sd of[-1,1])for(const u0 of[.35,.62]){
+    const bx=cx+Math.sin(u0*3)*s*.06,by=hy+s*.5+u0*s*1.35;
+    for(let j=0;j<130;j++){
+      const v=Math.random(),w=Math.sin(v*Math.PI)*s*.07*rnd(-1,1);
+      pts.push({x:bx+sd*v*s*.38,y:by-v*s*.24+w,r:60,g:210,b:150,d:1+u0+v*.4});
+    }
+  }
+  return shuffle(pts);
+}
+
+function build(){
+  env=envPts();
+  nameBig=namePts(H*.46,W*.88,Math.min(W*.3,210));
+  rose=rosePts();
+  nameS=namePts(H*.77,W*.74,Math.min(W*.2,120));
+  $('c1').style.top=(H*.665)+'px';$('c2').style.top=(H*.845)+'px';
+}
+function setT(p,q){p.tx=q.x;p.ty=q.y;p.tr=q.r;p.tg=q.g;p.tb=q.b}
+function assign(pts){
+  P.forEach((p,i)=>{setT(p,pts[i%pts.length]);p.jx=i>=pts.length?rnd(-3,3):0;p.jy=i>=pts.length?rnd(-3,3):0});
+}
+function prepFinal(imm){
+  const rc=Math.floor(N*.66);
+  P.forEach((p,i)=>{
+    const q=i<rc?rose[i%rose.length]:nameS[(i-rc)%nameS.length];
+    p.n=q;p.nd=imm?0:(q.d!==undefined?q.d:.4+Math.random()*1.3);p.go=false;p.jx=0;p.jy=0;
+  });
+}
+function init(){
+  N=W<600?3400:6000;P=[];
+  for(let i=0;i<N;i++)P.push({x:rnd(0,W),y:rnd(0,H),vx:0,vy:0,r:60,g:40,b:70,tr:0,tg:0,tb:0,tx:0,ty:0,jx:0,jy:0,
+    sz:rnd(.9,2.1),ph:rnd(0,6.28),va:rnd(0,6.28),vr:Math.random()});
+}
+function go(n){
+  scene=n;st=0;
+  $('hint').classList.toggle('on',false);
+  $('again').classList.toggle('on',false);$('c1').classList.remove('on');$('c2').classList.remove('on');
+  if(n===0)assign(env);
+  if(n===1)P.forEach(p=>{p.tr=255;p.tg=rnd(30,120);p.tb=rnd(90,170)});
+  if(n===2)assign(nameBig);
+  if(n===3){prepFinal(false);setTimeout(()=>$('c1').classList.add('on'),2600);setTimeout(()=>{$('c2').classList.add('on');$('again').classList.add('on')},3800)}
+}
+function resize(){
+  W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);
+  cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
+  stars=Array.from({length:110},()=>({x:rnd(0,W),y:rnd(0,H),a:rnd(.15,.5),ph:rnd(0,6.28)}));
+  build();
+  if(!P.length)init();
+  if(scene===0)assign(env);
+  if(scene===2)assign(nameBig);
+  if(scene===3){prepFinal(true);$('c1').classList.add('on');$('c2').classList.add('on')}
+}
+function frame(ts){
+  const dt=Math.min(.05,(ts-last)/1000||.016);last=ts;st+=dt;T+=dt;
+  if(scene===0&&st>1.8)$('hint').classList.add('on');
+  if(scene===1&&st>2.8)go(2);
+  else if(scene===2&&st>3.4)go(3);
+  ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='rgba(7,3,15,.32)';ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='lighter';
+  for(const s of stars){ctx.fillStyle=`rgba(255,215,235,${(s.a*(.6+.4*Math.sin(T*1.3+s.ph))).toFixed(3)})`;ctx.fillRect(s.x,s.y,1.4,1.4)}
+  const R=Math.min(W,H)*.34,K=scene===1?.09:.05,D=scene===1?.8:.84;
+  for(const p of P){
+    if(scene===1){
+      p.va+=dt*(2+st*2.2)/(.4+p.vr);
+      const rr=R*(.08+.92*p.vr)*(st<.9?.35+.65*st/.9:1);
+      p.tx=W/2+Math.cos(p.va)*rr;p.ty=H*.44+Math.sin(p.va)*rr*.38;
+    }else if(scene===3&&!p.go&&st>=p.nd){p.go=true;setT(p,p.n)}
+    const sh=scene===1?0:Math.sin(T*1.7+p.ph)*.9;
+    p.vx+=(p.tx+p.jx+sh-p.x)*K;p.vy+=(p.ty+p.jy+sh-p.y)*K;
+    const dx=p.x-mx,dy=p.y-my,d2=dx*dx+dy*dy;
+    if(d2<6400){const d=Math.sqrt(d2)||1,f=(1-d/80)*5;p.vx+=dx/d*f;p.vy+=dy/d*f}
+    p.vx*=D;p.vy*=D;p.x+=p.vx;p.y+=p.vy;
+    p.r+=(p.tr-p.r)*.05;p.g+=(p.tg-p.g)*.05;p.b+=(p.tb-p.b)*.05;
+    ctx.fillStyle=`rgb(${p.r*.85|0},${p.g*.85|0},${p.b*.85|0})`;
+    ctx.fillRect(p.x-p.sz/2,p.y-p.sz/2,p.sz,p.sz);
+  }
+  requestAnimationFrame(frame);
+}
+addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});
+addEventListener('pointerleave',()=>{mx=my=-999});
+cv.addEventListener('pointerdown',e=>{mx=e.clientX;my=e.clientY;if(scene===0&&st>.8)go(1)});
+cv.addEventListener('pointerup',()=>{mx=my=-999});
+$('again').addEventListener('click',()=>go(0));
+addEventListener('hashchange',()=>location.reload());
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(resize,150)});
+const fontReady=(document.fonts&&document.fonts.load)?Promise.race([document.fonts.load('120px "Great Vibes"'),new Promise(r=>setTimeout(r,1800))]):Promise.resolve();
+fontReady.catch(()=>{}).then(()=>{resize();go(0);requestAnimationFrame(frame)});
+})();
+</script>
+</body>
+</html>
